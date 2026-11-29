@@ -8,6 +8,11 @@ All notable changes to this project are documented in this file. The format is b
 
 - Initial open-source repository metadata: `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, GitHub issue templates, and CI.
 - Architecture and troubleshooting guides under `docs/`.
+- JSON module declaration so a fresh clone typechecks before `render.mjs` stages `timeline.generated.json`.
+
+### Fixed
+
+- Dependabot no longer opens unsupported major upgrades for React, TypeScript, or GitHub Actions in the Remotion template.
 
 ## [0.1.0] - 2026-11-29
 

@@ -29,6 +29,7 @@
 
 - **Blank frames between shots.** Keep `durationMs` positive and re-run `sync.mjs`. `ShotScene` holds the active shot until the next one starts.
 - **Stale screenshots after editing a flow.** Re-run `record.mjs` for the affected scene, then `sync.mjs` and `render.mjs`.
+- **`Cannot find module './timeline.generated.json'` in Remotion Studio.** The generated timeline has not been staged yet. Run `node scripts/render.mjs --timeline timeline.json --preview`. `render.mjs` creates the file; `tsc --noEmit` does not need it.
 - **Remotion cannot find an asset.** Delete `assets/remotion-template/public/assets/` and re-run `render.mjs`.
 - **Vertical output looks small.** The horizontal screenshot is fitted into the upper stage of the 9:16 composition by design. Use a dedicated vertical flow for a true portrait UI.
 
