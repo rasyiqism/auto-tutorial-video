@@ -1,0 +1,14 @@
+.auth/
+.env
+.env.*
+node_modules/
+captures/
+captures-*/
+audio/
+audio-*/
+out/
+timeline.json
+timeline-*.json
+assets/remotion-template/src/timeline.generated.json
+assets/remotion-template/public/assets/
+*.log

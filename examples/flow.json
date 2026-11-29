@@ -1,0 +1,31 @@
+{
+  "project": "example-dashboard",
+  "url": "https://example.com",
+  "viewport": { "width": 1920, "height": 1080 },
+  "waitUntil": "networkidle",
+  "redaction": {
+    "selectors": [".email"],
+    "patterns": ["[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"]
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "Membuka halaman utama",
+      "narration": "Buka halaman utama dan lihat ringkasan aktivitas terbaru.",
+      "steps": [
+        { "type": "navigate", "url": "https://example.com", "waitUntil": "networkidle" },
+        { "type": "wait", "ms": 400 }
+      ]
+    },
+    {
+      "id": "scene-02",
+      "title": "Mencari laporan",
+      "narration": "Ketik laporan pada kolom pencarian untuk melihat hasilnya.",
+      "steps": [
+        { "type": "click", "selector": "input[name=q]", "zoom": { "scale": 1.5, "durationMs": 600 } },
+        { "type": "type", "selector": "input[name=q]", "text": "laporan" },
+        { "type": "wait", "ms": 600 }
+      ]
+    }
+  ]
+}

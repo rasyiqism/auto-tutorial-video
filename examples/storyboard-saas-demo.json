@@ -1,0 +1,12 @@
+{
+  "scenes": [
+    {
+      "id": "scene-01",
+      "narration": "Semua aktivitas penting ringkas di satu dashboard."
+    },
+    {
+      "id": "scene-02",
+      "narration": "Klik produk untuk melihat katalog dan filter kategori."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "scenes": [
+    {
+      "id": "scene-01",
+      "narration": "Buka halaman utama dan lihat ringkasan aktivitas terbaru."
+    },
+    {
+      "id": "scene-02",
+      "narration": "Ketik laporan pada kolom pencarian untuk melihat hasilnya."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "project": "saas-product-demo",
+  "url": "https://app.example.com/dashboard",
+  "viewport": { "width": 1920, "height": 1080 },
+  "waitUntil": "networkidle",
+  "mode": "shots",
+  "shotDurationMs": 2200,
+  "redaction": {
+    "selectors": [".account-email", "[data-testid=api-token]"],
+    "patterns": ["[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"]
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "Ringkasan dashboard",
+      "narration": "Semua aktivitas penting ringkas di satu dashboard.",
+      "steps": [
+        { "type": "navigate", "url": "https://app.example.com/dashboard", "waitUntil": "networkidle" },
+        {
+          "type": "screenshot",
+          "name": "dashboard",
+          "label": "Dashboard",
+          "selector": ".metrics-grid",
+          "motion": "spotlight",
+          "zoom": { "scale": 1.12, "durationMs": 700 },
+          "durationMs": 2400
+        }
+      ]
+    },
+    {
+      "id": "scene-02",
+      "title": "Membuka katalog produk",
+      "narration": "Klik produk untuk melihat katalog dan filter kategori.",
+      "steps": [
+        {
+          "type": "click",
+          "selector": "a[href*='/products']",
+          "capture": true,
+          "name": "katalog",
+          "label": "Katalog produk",
+          "focusSelector": "#product-table",
+          "motion": "zoom",
+          "zoom": { "scale": 1.35, "durationMs": 800 },
+          "durationMs": 2600
+        },
+        {
+          "type": "click",
+          "selector": "button[data-filter='digital']",
+          "capture": true,
+          "name": "filter",
+          "label": "Filter digital",
+          "focusSelector": "#product-table tbody",
+          "motion": "pan",
+          "durationMs": 2200
+        },
+        { "type": "assert", "urlIncludes": "/products" }
+      ]
+    }
+  ]
+}

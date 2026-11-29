@@ -1,0 +1,13 @@
+{
+  "name": "auto-tutorial-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Portable agent skill for recording and rendering narrated web tutorials",
+  "type": "module",
+  "scripts": {
+    "check": "node --check scripts/auth.mjs && node --check scripts/record.mjs && node --check scripts/tts.mjs && node --check scripts/sync.mjs && node --check scripts/render.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
