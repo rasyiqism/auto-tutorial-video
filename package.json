@@ -4,6 +4,25 @@
   "version": "0.1.0",
   "description": "Portable agent skill for recording and rendering narrated web tutorials",
   "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "playwright",
+    "remotion",
+    "tutorial-video",
+    "screenshot"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rasyiqism/auto-tutorial-video.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rasyiqism/auto-tutorial-video/issues"
+  },
+  "homepage": "https://github.com/rasyiqism/auto-tutorial-video#readme",
   "scripts": {
     "check": "node --check scripts/auth.mjs && node --check scripts/record.mjs && node --check scripts/tts.mjs && node --check scripts/sync.mjs && node --check scripts/render.mjs"
   },

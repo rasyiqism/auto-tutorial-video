@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/rasyiqism/auto-tutorial-video/security/advisories/new
+    about: Report vulnerabilities privately
+  - name: Troubleshooting
+    url: https://github.com/rasyiqism/auto-tutorial-video/blob/main/docs/troubleshooting.md
+    about: Check common CLI, audio, auth, and render problems first

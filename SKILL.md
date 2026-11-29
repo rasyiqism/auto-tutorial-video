@@ -16,7 +16,7 @@ Turn a URL plus a short UI flow into a polished MP4. All work runs locally. Neve
 - Site needs login → `auth.mjs` first; tell the user to finish SSO in the Chrome window that opens, then wait for the returned state file.
 - Everything else → run the four phases below.
 
-## Phase 1 — Intake, SSO handoff, scouting
+## Phase 1: Intake, SSO handoff, scouting
 
 1. Ask for the target URL, the exact steps, and the output language/voice.
 2. If `.auth/state.json` is missing or the site redirects to login, run:
@@ -39,11 +39,11 @@ Then wait for the JSON result. Never print cookies or localStorage. If it return
 
 3. Write `flow.json` (see `references/timeline-schema.md` for the step format). Scout read-only: navigate, inspect selectors, do not submit data-changing forms.
 
-## Phase 2 — Storyboard checkpoint
+## Phase 2: Storyboard checkpoint
 
 Show the user a short list of scenes with titles and narration. Wait for confirmation before recording any step that mutates data.
 
-## Phase 3 — Capture and audio
+## Phase 3: Capture and audio
 
 ```sh
 node scripts/record.mjs --flow flow.json --state .auth/state.json --out-dir captures
@@ -56,7 +56,7 @@ Use `--provider openai` with `OPENAI_API_KEY`, or `--provider elevenlabs --voice
 
 If recording reports `AUTH_EXPIRED`, go back to Phase 1.
 
-## Phase 4 — Sync and render
+## Phase 4: Sync and render
 
 ```sh
 node scripts/sync.mjs --recording captures/recording.json --audio audio/audio.json --out timeline.json
