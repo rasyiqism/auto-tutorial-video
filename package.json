@@ -27,6 +27,6 @@
     "check": "node --check scripts/auth.mjs && node --check scripts/record.mjs && node --check scripts/tts.mjs && node --check scripts/sync.mjs && node --check scripts/render.mjs"
   },
   "dependencies": {
-    "playwright": "^1.49.0"
+    "playwright": "^1.65.2"
   }
 }
