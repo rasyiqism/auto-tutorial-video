@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import { rm } from 'node:fs/promises';
 import {
   CliError, bool, emit, log, num, parseArgs, readJson, runCli, writeJson, loadOptionalModule,
 } from './lib/cli.mjs';
@@ -253,6 +254,7 @@ async function recordScene(browser, scene, options, flow) {
     await page.close();
     if (video) await video.saveAs(clipFile);
     await context.close();
+    await rm(videoDir, { recursive: true, force: true }).catch(() => {});
 
     const measured = await probeDurationMs(clipFile);
     const clipDurationMs = measured || (Date.now() - started);
@@ -267,6 +269,7 @@ async function recordScene(browser, scene, options, flow) {
     };
   } catch (error) {
     await context.close().catch(() => {});
+    await rm(path.join(options.outDir, '.tmp-video'), { recursive: true, force: true }).catch(() => {});
     throw error;
   }
 }
@@ -369,7 +372,8 @@ async function main() {
   const only = args.scene ? String(args.scene).split(',') : null;
   const selected = only ? scenes.filter((scene) => only.includes(scene.id)) : scenes;
   if (!selected.length) throw new CliError('NO_SCENES', `No scenes matched: ${only?.join(', ')}`);
-  const mode = normalizeMode(args.mode || flow.mode || 'video');
+  const requestedMode = args.mode ? normalizeMode(args.mode) : null;
+  const mode = requestedMode || normalizeMode(flow.mode || 'video');
 
   const options = {
     outDir,
@@ -402,16 +406,17 @@ async function main() {
       redaction: Boolean(options.redaction),
       mode,
       shotDurationMs: options.shotDurationMs,
-      scenes: selected.map((scene) => ({
-        id: scene.id,
-        title: scene.title || '',
-        steps: scene.steps.length,
-        mode: normalizeMode(scene.mode || mode),
-        plannedShots: Math.max(
-          1,
-          scene.steps.filter((step) => step.type === 'screenshot' || step.capture).length,
-        ),
-      })),
+      scenes: selected.map((scene) => {
+        const sceneMode = normalizeMode(scene.mode || mode);
+        const plannedShots = Math.max(1, scene.steps.filter((step) => step.type === 'screenshot' || step.capture).length);
+        return {
+          id: scene.id,
+          title: scene.title || '',
+          steps: scene.steps.length,
+          mode: sceneMode,
+          ...(sceneMode === 'shots' ? { plannedShots } : {}),
+        };
+      }),
     });
     return;
   }

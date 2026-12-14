@@ -28,6 +28,7 @@ sh scripts/install.sh --project-root /path/to/your/project
 
 ```sh
 npm run check
+npm test
 node scripts/record.mjs --flow examples/flow.json --dry-run
 node scripts/record.mjs --flow examples/flow-saas-demo.json --dry-run
 node scripts/tts.mjs --story examples/storyboard.json --dry-run

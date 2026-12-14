@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import {
   CliError, bool, emit, log, num, parseArgs, readJson, runCli, writeJson,
 } from './lib/cli.mjs';
@@ -24,7 +25,8 @@ Options:
   --style            ElevenLabs style exaggeration 0..1 (default: 0.15)
   --speed            ElevenLabs speaking speed 0.7..1.2 (default: 0.95)
   --lang             Language hint (used by local provider)
-  --local-command    Shell command for local provider; placeholders {text} {out} {lang} {voice}
+  --local-command    Local provider command. Supports placeholders {text} {text_file} {out} {lang} {voice}.
+                     Prefer JSON array form for no-shell execution, e.g. ["python3","tts.py","--text-file","{text_file}","--out","{out}"].
   --scene            Generate only this scene id (comma-separated)
   --padding          Unused; pacing is handled by sync.mjs
   --no-patch         Do not write generated audio back into --timeline
@@ -115,38 +117,88 @@ async function generateElevenLabs(scene, options) {
 async function generateEdge(scene, options) {
   const voice = options.voice || 'id-ID-GadisNeural';
   const python = process.env.EDGE_TTS_PYTHON || 'python3';
-  const args = ['-m', 'edge_tts', '--voice', voice, '--text', scene.narration, '--write-media', options.outputFile];
-  return new Promise((resolve, reject) => {
-    const child = spawn(python, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let stderr = '';
-    child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
-    child.on('error', (error) => reject(new CliError('EDGE_TTS_FAILED', `Could not start ${python}: ${error.message}`)));
-    child.on('close', (code) => {
-      if (code !== 0) reject(new CliError('EDGE_TTS_FAILED', `edge-tts exited with ${code}: ${stderr.slice(0, 500)}`));
-      else resolve({ buffer: null, extension: '.mp3' });
+  const dir = await mkdtemp(path.join(tmpdir(), 'atv-edge-'));
+  const textFile = path.join(dir, 'narration.txt');
+  await writeFile(textFile, scene.narration, 'utf8');
+  const script = [
+    "import asyncio, pathlib, sys",
+    "import edge_tts",
+    "text = pathlib.Path(sys.argv[3]).read_text(encoding='utf-8')",
+    "async def main():",
+    "    await edge_tts.Communicate(text, sys.argv[1]).save(sys.argv[2])",
+    "asyncio.run(main())",
+  ].join('\n');
+  const args = ['-c', script, voice, options.outputFile, textFile];
+  try {
+    return await new Promise((resolve, reject) => {
+      const child = spawn(python, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
+      child.on('error', (error) => reject(new CliError('EDGE_TTS_FAILED', `Could not start ${python}: ${error.message}`)));
+      child.on('close', (code) => {
+        if (code !== 0) reject(new CliError('EDGE_TTS_FAILED', `edge-tts exited with ${code}: ${stderr.slice(0, 500)}`));
+        else resolve({ buffer: null, extension: '.mp3' });
+      });
     });
-  });
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 async function generateLocal(scene, options) {
   const template = options.localCommand || process.env.TTS_LOCAL_COMMAND;
   if (!template) throw new CliError('MISSING_ARGUMENT', 'local provider needs --local-command or TTS_LOCAL_COMMAND');
-  const rendered = template
-    .replaceAll('{text}', shellQuote(scene.narration))
-    .replaceAll('{out}', shellQuote(options.outputFile))
-    .replaceAll('{lang}', shellQuote(options.lang || 'id'))
-    .replaceAll('{voice}', shellQuote(options.voice || 'default'));
 
-  const result = await new Promise((resolve) => {
-    const child = spawn(rendered, { shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    let stderr = '';
-    child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
-    child.on('error', (error) => resolve({ code: -1, stderr: error.message }));
-    child.on('close', (code) => resolve({ code, stderr }));
-  });
-  if (result.code !== 0) throw new CliError('LOCAL_TTS_FAILED', `Local TTS exited with ${result.code}: ${result.stderr.slice(0, 500)}`);
-  if (!await exists(options.outputFile)) throw new CliError('LOCAL_TTS_FAILED', `Local TTS did not create ${options.outputFile}`);
-  return { buffer: null, extension: path.extname(options.outputFile) || '.wav' };
+  const dir = await mkdtemp(path.join(tmpdir(), 'atv-tts-'));
+  const textFile = path.join(dir, 'narration.txt');
+  await writeFile(textFile, scene.narration, 'utf8');
+  const replacements = {
+    '{text}': scene.narration,
+    '{text_file}': textFile,
+    '{out}': options.outputFile,
+    '{lang}': options.lang || 'id',
+    '{voice}': options.voice || 'default',
+  };
+
+  let command;
+  let args = [];
+  let useShell = false;
+  const trimmed = template.trim();
+  if (trimmed.startsWith('[')) {
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (error) {
+      throw new CliError('INVALID_ARGUMENT', `local --local-command JSON array is invalid: ${error.message}`);
+    }
+    if (!Array.isArray(parsed) || !parsed.length || parsed.some((item) => typeof item !== 'string')) {
+      throw new CliError('INVALID_ARGUMENT', 'local --local-command JSON array must contain command strings');
+    }
+    [command, ...args] = parsed.map((part) => Object.entries(replacements).reduce((value, [key, replacement]) => value.replaceAll(key, replacement), part));
+  } else {
+    useShell = true;
+    command = template
+      .replaceAll('{text_file}', shellQuote(textFile))
+      .replaceAll('{text}', shellQuote(scene.narration))
+      .replaceAll('{out}', shellQuote(options.outputFile))
+      .replaceAll('{lang}', shellQuote(options.lang || 'id'))
+      .replaceAll('{voice}', shellQuote(options.voice || 'default'));
+  }
+
+  try {
+    const result = await new Promise((resolve) => {
+      const child = spawn(command, args, { shell: useShell, stdio: ['ignore', 'pipe', 'pipe'] });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
+      child.on('error', (error) => resolve({ code: -1, stderr: error.message }));
+      child.on('close', (code) => resolve({ code, stderr }));
+    });
+    if (result.code !== 0) throw new CliError('LOCAL_TTS_FAILED', `Local TTS exited with ${result.code}: ${result.stderr.slice(0, 500)}`);
+    if (!await exists(options.outputFile)) throw new CliError('LOCAL_TTS_FAILED', `Local TTS did not create ${options.outputFile}`);
+    return { buffer: null, extension: path.extname(options.outputFile) || '.wav' };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 async function main() {

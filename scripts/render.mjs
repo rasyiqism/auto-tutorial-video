@@ -14,7 +14,7 @@ const HELP = `Usage: node scripts/render.mjs --timeline <timeline.json> [options
 Options:
   --timeline         timeline.json from sync.mjs (video clips and/or shots)
   --template         Remotion template dir (default: bundled assets/remotion-template)
-  --out              Final output path (default: out/tutorial.mp4)
+  --out              Final output path (default: out/tutorial.mp4, .gif for gif, .srt for srt)
   --format           mp4 | vertical | gif | srt (default: mp4)
   --preview          Start Remotion Studio instead of rendering
   --install          Run npm install in the template before rendering
@@ -24,13 +24,23 @@ Options:
 Output: JSON on stdout, Remotion logs on stderr.
 `;
 
-function runCommand(command, args, cwd) {
+function runCommand(command, args, cwd, { capture = false } = {}) {
   return new Promise((resolve) => {
     const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-    child.stdout.on('data', (chunk) => process.stderr.write(chunk));
-    child.stderr.on('data', (chunk) => process.stderr.write(chunk));
-    child.on('error', (error) => resolve({ code: -1, error: error.message }));
-    child.on('close', (code) => resolve({ code }));
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => {
+      const text = chunk.toString();
+      if (capture) stdout += text;
+      process.stderr.write(chunk);
+    });
+    child.stderr.on('data', (chunk) => {
+      const text = chunk.toString();
+      if (capture) stderr += text;
+      process.stderr.write(chunk);
+    });
+    child.on('error', (error) => resolve({ code: -1, error: error.message, stdout, stderr }));
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
   });
 }
 
@@ -163,6 +173,20 @@ function srtEntries(timeline) {
   return entries;
 }
 
+function defaultOutFile(format) {
+  if (format === 'srt') return 'out/tutorial.srt';
+  if (format === 'gif') return 'out/tutorial.gif';
+  return 'out/tutorial.mp4';
+}
+
+function assertOutExtension(outFile, format) {
+  const ext = path.extname(outFile).toLowerCase();
+  const expected = format === 'srt' ? '.srt' : format === 'gif' ? '.gif' : '.mp4';
+  if (ext !== expected) {
+    throw new CliError('INVALID_ARGUMENT', `Output for --format ${format} must end with ${expected}, got: ${outFile}`);
+  }
+}
+
 async function main() {
   const args = parseArgs();
   if (args.help) {
@@ -179,7 +203,8 @@ async function main() {
   if (!['mp4', 'vertical', 'gif', 'srt'].includes(format)) {
     throw new CliError('INVALID_ARGUMENT', `Unsupported --format: ${format}`);
   }
-  const outFile = abs(args.out || (format === 'srt' ? 'out/tutorial.srt' : 'out/tutorial.mp4'));
+  const outFile = abs(args.out || defaultOutFile(format));
+  assertOutExtension(outFile, format);
   await mkdir(path.dirname(outFile), { recursive: true });
 
   if (format === 'srt') {
@@ -207,27 +232,46 @@ async function main() {
   const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
   if (bool(args.preview, false)) {
+    const previewCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const previewArgs = ['run', 'dev'];
     if (bool(args.dryRun, false)) {
-      emit({ ok: true, dryRun: true, command: 'npm run dev', cwd: templateDir, generatedFile });
+      emit({ ok: true, dryRun: true, command: [previewCommand, ...previewArgs].join(' '), cwd: templateDir, generatedFile, assetsDir });
       return;
     }
-    const child = spawn('npm', ['run', 'dev'], { cwd: templateDir, detached: true, stdio: 'ignore' });
+    const child = spawn(previewCommand, previewArgs, { cwd: templateDir, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', (chunk) => { output += chunk.toString(); process.stderr.write(chunk); });
+    child.stderr.on('data', (chunk) => { output += chunk.toString(); process.stderr.write(chunk); });
+    const earlyExit = await new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => { if (!settled) { settled = true; resolve(null); } }, 1500);
+      child.once('error', (error) => { if (!settled) { settled = true; clearTimeout(timer); resolve({ code: -1, error: error.message }); } });
+      child.once('close', (code) => { if (!settled) { settled = true; clearTimeout(timer); resolve({ code }); } });
+    });
+    if (earlyExit) {
+      const detail = (output || earlyExit.error || '').slice(-800) || undefined;
+      throw new CliError('PREVIEW_FAILED', `Remotion Studio exited before ready (code ${earlyExit.code})`, { generatedFile, assetsDir, detail });
+    }
+    child.stdout?.destroy();
+    child.stderr?.destroy();
     child.unref();
-    emit({ ok: true, preview: true, url: 'http://localhost:3000', pid: child.pid, generatedFile, assetsDir });
+    emit({ ok: true, preview: true, url: 'http://localhost:3000', pid: child.pid, generatedFile, assetsDir, note: 'Remotion Studio launched. Stop it manually when finished.' });
     return;
   }
 
   const renderArgs = ['remotion', 'render', composition, outFile, '--log=error'];
   if (format === 'mp4' || format === 'vertical') renderArgs.push('--codec=h264');
+  if (format === 'gif') renderArgs.push('--codec=gif', '--every-nth-frame=2');
   if (bool(args.dryRun, false)) {
-    emit({ ok: true, dryRun: true, command: [npx, ...renderArgs].join(' '), cwd: templateDir, generatedFile });
+    emit({ ok: true, dryRun: true, format, composition, command: [npx, ...renderArgs].join(' '), cwd: templateDir, generatedFile, outputFile: outFile });
     return;
   }
 
   log(`Rendering ${composition} -> ${outFile}`);
-  const result = await runCommand(npx, renderArgs, templateDir);
+  const result = await runCommand(npx, renderArgs, templateDir, { capture: true });
   if (result.code !== 0) {
-    throw new CliError('RENDER_FAILED', `Remotion render exited with code ${result.code}`, { outputFile: outFile });
+    const detail = (result.stderr || result.stdout || result.error || '').slice(-800) || undefined;
+    throw new CliError('RENDER_FAILED', `Remotion render exited with code ${result.code}`, { outputFile: outFile, detail });
   }
   const stat = await readFile(outFile).then((buffer) => buffer.length).catch(() => 0);
   emit({ ok: true, outputFile: outFile, format, composition, bytes: stat, generatedFile });

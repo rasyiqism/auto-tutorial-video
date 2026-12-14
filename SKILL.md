@@ -63,7 +63,7 @@ node scripts/sync.mjs --recording captures/recording.json --audio audio/audio.js
 node scripts/render.mjs --timeline timeline.json --out out/tutorial.mp4
 ```
 
-Useful variants: `--preview` for Remotion Studio, `--format vertical` for 9:16, `--format gif` for README embeds, `--format srt` for subtitles.
+Useful variants: `--preview` for Remotion Studio, `--format vertical` for 9:16, `--format gif` for README embeds (GIF output), `--format srt` for subtitles.
 
 ## Rules
 

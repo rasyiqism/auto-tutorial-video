@@ -24,7 +24,8 @@
   },
   "homepage": "https://github.com/rasyiqism/auto-tutorial-video#readme",
   "scripts": {
-    "check": "node --check scripts/auth.mjs && node --check scripts/record.mjs && node --check scripts/tts.mjs && node --check scripts/sync.mjs && node --check scripts/render.mjs"
+    "check": "node --check scripts/auth.mjs && node --check scripts/record.mjs && node --check scripts/tts.mjs && node --check scripts/sync.mjs && node --check scripts/render.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "playwright": "^1.49.0"

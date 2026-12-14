@@ -42,7 +42,7 @@ A single flow can mix both modes per scene.
 
 `render.mjs` resolves every relative path in `timeline.json`, hardlinks or copies the assets into `assets/remotion-template/public/assets/`, and regenerates `src/timeline.generated.json`. Remotion then renders the `Tutorial` or `TutorialVertical` composition.
 
-Hardlinks are preferred over symlinks so Remotion's static server can always resolve assets.
+Hardlinks are preferred over symlinks so Remotion's static server can always resolve assets. GIF export uses the Remotion gif codec (frame-sampled) instead of h264.
 
 ## Extension points
 

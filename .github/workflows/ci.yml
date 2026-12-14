@@ -25,6 +25,9 @@ jobs:
       - name: Syntax check CLIs
         run: npm run check
 
+      - name: Unit tests
+        run: npm test
+
       - name: Dry-run video flow
         run: node scripts/record.mjs --flow examples/flow.json --dry-run
 
@@ -33,6 +36,13 @@ jobs:
 
       - name: Dry-run TTS
         run: node scripts/tts.mjs --story examples/storyboard.json --dry-run
+
+      - name: Dry-run render gif
+        run: |
+          cat > /tmp/timeline.json <<'JSON'
+          {"project":"demo","fps":30,"viewport":{"width":1920,"height":1080},"totalFrames":30,"scenes":[{"id":"scene-01","title":"One","mode":"shots","videoClip":null,"shots":[],"clipDurationMs":0,"clipFrames":1,"narration":"","audioFile":null,"audioDurationMs":0,"effectiveDurationMs":1000,"effectiveFrames":30,"freezeLastFrameMs":0,"startFrame":0,"endFrame":30,"events":[],"captions":[]}]}
+          JSON
+          node scripts/render.mjs --timeline /tmp/timeline.json --format gif --dry-run
 
       - name: Typecheck Remotion template
         run: npx tsc --noEmit

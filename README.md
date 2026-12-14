@@ -56,7 +56,7 @@ Every CLI prints JSON on stdout and progress on stderr. Run any script with `--h
 | `record.mjs` | Playwright video or screenshot capture, event coordinates, bounding boxes, PII blur |
 | `tts.mjs` | Per-scene audio with measured durations (`silent`, OpenAI, ElevenLabs, edge, local) |
 | `sync.mjs` | Pacing math and `timeline.json` as single source of truth |
-| `render.mjs` | Remotion render, Studio preview, vertical/GIF/SRT export |
+| `render.mjs` | Remotion render, Studio preview, vertical/GIF/SRT export (GIF uses gif codec) |
 
 Schemas and step types are in `references/timeline-schema.md`. TTS setup is in `references/tts-providers.md`.
 

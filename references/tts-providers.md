@@ -38,14 +38,17 @@ Other voice: `id-ID-ArdiNeural` (male). Override the Python executable with `EDG
 
 ## Local command
 
-Provide a shell command. Placeholders `{text}`, `{out}`, `{lang}`, and `{voice}` are shell-quoted. The command must write audio to `{out}`.
+Provide a command template. Placeholders: `{text}`, `{text_file}`, `{out}`, `{lang}`, `{voice}`.
+
+- Preferred (no shell): JSON array form, e.g. `--local-command '["python3","my_tts.py","--text-file","{text_file}","--out","{out}","--lang","{lang}"]'`. Placeholders are replaced as arguments.
+- Shell form (legacy): shell command string. `{text}`, `{text_file}`, `{out}`, `{lang}`, and `{voice}` are shell-quoted.
 
 ```sh
 node scripts/tts.mjs --story storyboard.json --provider local \
   --local-command 'python3 my_tts.py --text {text} --out {out} --lang {lang}'
 ```
 
-Only use commands you trust. Durations are read with `ffprobe` when available, then from the WAV header, then estimated from text.
+`{text_file}` points to a temporary UTF-8 narration file (recommended for long text). Only use commands you trust. Durations are read with `ffprobe` when available, then from the WAV header, then estimated from text.
 
 ## Partial regeneration
 
